@@ -16,6 +16,8 @@ node_modules
 *.launch
 .settings/
 *.sublime-workspace
+.env
+.editorconfig
 
 # IDE - VSCode
 .vscode/*
@@ -40,5 +42,11 @@ Thumbs.db
 
 .nx/cache
 .nx/workspace-data
+stripe.exe
 
 test-output
+
+# Next.js
+.next
+out
+

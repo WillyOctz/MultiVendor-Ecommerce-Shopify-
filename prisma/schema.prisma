@@ -1,0 +1,390 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("MONGO_URL")
+}
+
+model images {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  file_id     String      
+  url         String
+  userId      String?   @db.ObjectId
+  shopId      String?   @db.ObjectId
+  productId   String?   @db.ObjectId
+  users       users?    @relation(fields: [userId], references: [id])
+  shops       shops?    @relation(fields: [shopId], references: [id])
+  products    products? @relation(fields: [productId], references: [id])
+}
+
+model users {
+  id            String          @id @default(auto()) @map("_id") @db.ObjectId
+  name          String      
+  email         String          @unique
+  password      String?
+  following     ShopFollowers[]
+  role          UserRole        @default(User)
+  addresses     addresses[]       
+  avatar        images[]
+  orders        orders[]  
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  shopReviews   shopReviews[]
+  analytics     userAnalytics?
+  sentNotifications     notifications[] @relation("notificationCreator")
+  receivedNotifications notifications[] @relation("notificationReceiver")
+}
+
+enum UserRole {
+  User
+  Admin
+  Moderator
+}
+
+model addresses {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @db.ObjectId
+  user        users    @relation(fields: [userId], references: [id])
+  orders      orders[]
+
+  label       String
+  name        String
+  street      String
+  city        String
+  state       String?
+  zip         String
+  country     String
+  phone       String?
+
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("addresses")
+  @@index([userId])
+}
+
+model shopReviews {
+  id                  String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId              String    @db.ObjectId
+  user                users     @relation(fields: [userId], references: [id])
+  rating              Float
+  reviews             String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  shopsId             String?   @db.ObjectId
+  shops               shops?    @relation(fields: [shopsId], references: [id])
+}
+
+model ShopFollowers {
+  id      String @id @default(auto()) @map("_id") @db.ObjectId
+  userId  String @db.ObjectId
+  shopId  String @db.ObjectId
+  user    users  @relation(fields: [userId], references: [id])
+  shop    shops  @relation(fields: [shopId], references: [id])
+  
+  createdAt DateTime @default(now())
+  
+  @@unique([userId, shopId])
+  @@map("shop_followers")
+}
+
+model shops {
+  id                  String      @id @default(auto()) @map("_id") @db.ObjectId
+  name                String
+  bio                 String?
+  category            String
+  avatar              images[]
+  coverBanner         String?
+  address             String
+  opening_hours       String?
+  website             String?
+  socialLinks         Json[]
+  ratings             Float       @default(0)
+  reviews             shopReviews[]
+  sellerId            String      @unique @db.ObjectId
+  sellers             sellers     @relation(fields: [sellerId], references: [id])
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+  products            products[]
+  analytics           productAnalytics[]
+  followers           ShopFollowers[]
+  orders              orders[]
+  events              events[]     
+}
+
+model orders {
+  id                String      @id @default(auto()) @map("_id") @db.ObjectId
+  shopId            String      @db.ObjectId
+  userId            String      @db.ObjectId
+  total             Float
+  status            orderStatus @default(Pending) 
+  shippingAddressId String?     @db.ObjectId
+  couponCode        String?
+  discountAmount    Float?      @default(0)
+
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user            users      @relation(fields: [userId], references: [id])
+  shop            shops      @relation(fields: [shopId], references: [id])
+  shippingAddress addresses? @relation(fields: [shippingAddressId], references: [id])
+  items           orderItems[]
+
+  @@map("orders")
+  @@index([shopId])
+  @@index([status])
+  @@index([userId])     
+}
+
+enum orderStatus {
+  Pending
+  Paid
+  Ordered
+  Shipped
+  Delivered
+  Cancelled
+  Packed
+  OutforDelivery
+}
+
+model orderItems {
+  id                String          @id @default(auto()) @map("_id") @db.ObjectId
+  orderId           String          @db.ObjectId
+  productId         String          @db.ObjectId
+  quantity          Int
+  price             Float
+  selectedOptions   Json?
+
+  order             orders          @relation(fields: [orderId], references: [id])
+  product           products        @relation(fields: [productId], references: [id])
+
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+
+  @@map("order_items")
+  @@index([orderId])
+  @@index([productId])
+}
+
+model sellers {
+  id                  String   @id @default(auto()) @map("_id") @db.ObjectId
+  name                String
+  email               String   @unique
+  phone_number        String
+  country             String
+  password            String
+  stripeId            String?
+  shop                shops?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  shopId              String?  @db.ObjectId
+}
+
+model events {
+  id            String      @id @default(auto()) @map("_id") @db.ObjectId
+  title         String
+  description   String
+  banner        String?
+  startDate     DateTime
+  endDate       DateTime
+  status        eventStatus @default(Upcoming)
+  discountType  String?
+  discountValue Float?
+  featured      Boolean     @default(false)
+
+  shopId        String      @db.ObjectId
+  shop          shops       @relation(fields: [shopId], references: [id])
+
+  eventProducts eventProducts[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("events")
+  @@index([shopId])
+  @@index([startDate])
+  @@index([endDate])
+  @@index([status])
+}
+
+model eventProducts {
+  id        String  @id @default(auto()) @map("_id") @db.ObjectId
+  eventId   String  @db.ObjectId
+  productId String  @db.ObjectId
+  event     events  @relation(fields: [eventId], references: [id])
+  product   products @relation(fields: [productId], references: [id])
+
+  eventPrice Float?
+
+  createdAt DateTime @default(now())
+
+
+  @@unique([eventId, productId])
+  @@map("event_products")
+}
+
+enum eventStatus {
+  Upcoming
+  Active
+  Expired
+  Cancelled
+}
+
+model notifications {
+  id                String              @id @default(auto()) @map("_id") @db.ObjectId
+  title             String
+  message           String
+  type              NotificationType?   @default(Order)
+  isRead            Boolean             @default(false)
+
+  creatorId         String              @db.ObjectId
+  receiverId        String              @db.ObjectId
+  redirect_link     String?           
+
+  image             String?
+  priority          Priority?           @default(Medium)
+  expiresAt         DateTime?
+  metadata          Json?
+
+  creator           users               @relation(fields: [creatorId], references: [id], name: "notificationCreator")
+  receiver          users               @relation(fields: [receiverId], references: [id], name: "notificationReceiver")
+
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  @@map("notifications")
+  @@index([receiverId])
+  @@index([creatorId])
+  @@index([isRead])
+  @@index([createdAt])
+}
+
+enum NotificationType {
+  Order
+  System
+  Promotion
+  Alert
+}
+
+enum Priority {
+  Low
+  Medium
+  High
+  Urgent
+}
+
+model site_config {
+  id                  String   @id @default(auto()) @map("_id") @db.ObjectId
+  categories          String[] 
+  subCategories       Json
+}
+
+model discount_codes {
+  id              String      @id @default(auto()) @map("_id") @db.ObjectId
+  public_name     String
+  discountType    String
+  discountValue   Float
+  discountCode    String      @unique
+  sellerId        String      @db.ObjectId
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+}
+
+enum productStatus {
+  Active
+  Pending
+  Draft
+}
+
+model products {
+  id                    String          @id @default(auto()) @map("_id") @db.ObjectId
+  title                 String
+  slug                  String          @unique
+  category              String
+  subCategory           String
+  short_description     String
+  detailed_description  String
+  images                images[]      
+  video_url             String?
+  tags                  String[]
+  brand                 String?
+  colors                String[]
+  sizes                 String[]
+  starting_date         DateTime?
+  ending_date           DateTime?
+  stock                 Int
+  totalSales            Int?             @default(0)
+  sale_price            Float
+  regular_price         Float
+  ratings               Float            @default(5)
+  warranty              String?
+  custom_specifications Json?
+  custom_properties     Json
+  isDeleted             Boolean?         @default(false)
+  cashOnDelivery        String?
+  discount_codes        String[]         @db.ObjectId
+  status                productStatus    @default(Active)
+  deletedAt             DateTime?
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+  shopId                String           @db.ObjectId
+  Shop                  shops            @relation(fields: [shopId], references: [id])
+  analytics             productAnalytics?
+  orderItems            orderItems[]
+  eventProducts         eventProducts[]
+}
+
+model userAnalytics {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @unique @db.ObjectId
+  user        users    @relation(fields: [userId], references: [id])
+  actions     Json   
+  country     String?
+  city        String?
+  device      String?
+  
+  
+  totalVisits     Int    @default(0)
+  productViews    Int    @default(0)
+  addToCarts      Int    @default(0)
+  addToWishlists  Int    @default(0)
+  removeFromWishlists Int @default(0)
+  
+  lastVisited   DateTime?
+  lastActivityAt DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  @@map("user_analytics")
+}
+
+model productAnalytics {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  productId   String   @unique @db.ObjectId
+  product     products @relation(fields: [productId], references: [id])
+  shopId      String   @db.ObjectId
+  shop        shops    @relation(fields: [shopId], references: [id])
+  
+  
+  totalViews      Int    @default(0)
+  totalAddToCarts Int    @default(0)
+  totalWishlists  Int    @default(0)
+  totalPurchases  Int    @default(0)
+  
+  
+  uniqueViewers   String[] @db.ObjectId 
+  cartAdders      String[] @db.ObjectId 
+  wishlisters     String[] @db.ObjectId 
+  
+  lastViewedAt   DateTime?
+  lastActivityAt DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  @@map("product_analytics")
+  @@index([shopId])
+}

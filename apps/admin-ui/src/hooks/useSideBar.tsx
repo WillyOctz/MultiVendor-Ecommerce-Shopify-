@@ -1,0 +1,11 @@
+import React from "react";
+import { useAtom } from "jotai";
+import { activeSideBarItem } from "@/configs/constants";
+
+const useSideBar = () => {
+  const [activeSidebar, setActiveSidebar] = useAtom(activeSideBarItem);
+
+  return { activeSidebar, setActiveSidebar };
+};
+
+export default useSideBar;

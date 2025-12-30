@@ -1,0 +1,44 @@
+.richTextEditorContainer :global(.ql-toolbar) {
+  background: #333 !important;
+  border-top-left-radius: 0.375rem;
+  border-top-right-radius: 0.375rem;
+  border: 1px solid #444 !important;
+  border-bottom: none !important;
+}
+
+.richTextEditorContainer :global(.ql-container) {
+  background: transparent !important;
+  border: 1px solid #444 !important;
+  border-top: none !important;
+  color: white;
+  border-bottom-left-radius: 0.375rem;
+  border-bottom-right-radius: 0.375rem;
+}
+
+.richTextEditorContainer :global(.ql-editor) {
+  min-height: 200px;
+  color: white;
+}
+
+.richTextEditorContainer :global(.ql-snow .ql-stroke) {
+  stroke: white !important;
+}
+
+.richTextEditorContainer :global(.ql-snow .ql-picker) {
+  color: white !important;
+}
+
+.richTextEditorContainer :global(.ql-snow .ql-picker-options) {
+  background: #333 !important;
+  color: white !important;
+  border: 1px solid #444 !important;
+}
+
+.richTextEditorContainer :global(.ql-snow .ql-picker-item:hover) {
+  background: #444 !important;
+}
+
+.richTextEditorContainer :global(.ql-editor.ql-blank::before) {
+  color: #aaa !important;
+  font-style: normal !important;
+}
